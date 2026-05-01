@@ -1,0 +1,912 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShannonAI</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0a0a0a;
+  color: #e0e0e0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Screens ── */
+.screen { width: 100%; height: 100vh; display: flex; flex-direction: column; }
+.screen.hidden { display: none !important; }
+
+/* ══════════════════════════════════════
+   WELCOME SCREEN
+══════════════════════════════════════ */
+#screen-welcome {
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0a;
+}
+
+#welcome-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 640px;
+  width: 100%;
+  padding: 0 24px;
+}
+
+#welcome-greeting {
+  font-size: 38px;
+  font-weight: 300;
+  color: #c8c8c8;
+  text-align: center;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+#welcome-subtitle {
+  font-size: 12px;
+  color: #303030;
+  text-align: center;
+  line-height: 1.85;
+  font-family: monospace;
+  letter-spacing: 0.01em;
+  max-width: 500px;
+  margin-bottom: 48px;
+}
+
+#welcome-input-area {
+  width: 100%;
+  background: #0f0f0f;
+  border: 0.5px solid #1e1e1e;
+  border-radius: 16px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#welcome-input-area:hover { border-color: #2a2a2a; background: #111; }
+
+#welcome-plus {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0.5px solid #222;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #444; font-size: 18px; line-height: 1;
+}
+
+#welcome-placeholder {
+  flex: 1;
+  font-size: 14px;
+  color: #2a2a2a;
+}
+
+/* ══════════════════════════════════════
+   APP SCREEN
+══════════════════════════════════════ */
+#screen-app { display: none; }
+#screen-app:not(.hidden) { display: flex; }
+
+#topbar {
+  height: 50px;
+  border-bottom: 0.5px solid #1a1a1a;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 12px;
+  flex-shrink: 0;
+  background: #0d0d0d;
+}
+#topbar-icon { font-size: 15px; color: #333; }
+#bot-name { font-size: 14px; font-weight: 500; flex: 1; color: #d0d0d0; transition: none; }
+#entropy-wrap { display: flex; align-items: center; gap: 8px; }
+#entropy-label { font-size: 11px; color: #404040; font-family: monospace; white-space: nowrap; }
+#entropy-bar-bg { width: 72px; height: 3px; background: #1a1a1a; border-radius: 2px; overflow: hidden; }
+#entropy-bar { height: 100%; width: 0%; background: #484848; border-radius: 2px; transition: width 0.5s, background 0.5s; }
+
+#main { display: flex; flex: 1; overflow: hidden; }
+
+.panel { display: flex; flex-direction: column; overflow: hidden; }
+.panel-header {
+  padding: 12px 16px 10px;
+  font-size: 11px; font-weight: 500; color: #404040;
+  border-bottom: 0.5px solid #161616; flex-shrink: 0;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+
+/* Left: Sources */
+#panel-sources { width: 248px; border-right: 0.5px solid #161616; flex-shrink: 0; }
+
+#upload-btn {
+  margin: 10px 12px 6px;
+  padding: 7px 11px;
+  background: transparent; border: 0.5px solid #1e1e1e; border-radius: 8px;
+  color: #484848; font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  width: calc(100% - 24px);
+}
+#upload-btn:hover { background: #111; border-color: #2a2a2a; color: #aaa; }
+
+#file-list { flex: 1; overflow-y: auto; }
+#file-list::-webkit-scrollbar { width: 3px; }
+#file-list::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+
+.file-item {
+  padding: 9px 14px; display: flex; align-items: center; gap: 8px;
+  border-bottom: 0.5px solid #111; transition: background 0.1s;
+}
+.file-item:hover { background: #0d0d0d; }
+.file-icon { font-size: 11px; flex-shrink: 0; color: #2a2a2a; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 12px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-meta { font-size: 10px; color: #2e2e2e; margin-top: 2px; }
+.file-check { font-size: 10px; color: #333; flex-shrink: 0; }
+
+#no-sources { padding: 36px 16px; text-align: center; font-size: 11px; color: #202020; line-height: 1.9; }
+#file-input { display: none; }
+
+/* Center: Chat */
+#panel-chat { flex: 1; border-right: 0.5px solid #161616; min-width: 0; }
+
+#messages {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+#messages::-webkit-scrollbar { width: 3px; }
+#messages::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+
+#empty-chat {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+}
+#empty-chat .empty-icon { font-size: 26px; color: #1a1a1a; }
+#empty-chat p { font-size: 11px; color: #242424; }
+
+.msg { display: flex; gap: 8px; align-items: flex-start; }
+.msg.user { flex-direction: row-reverse; }
+.bubble { max-width: 80%; padding: 9px 13px; font-size: 13px; line-height: 1.55; }
+.user .bubble {
+  background: #141414; color: #c0c0c0;
+  border-radius: 16px 16px 4px 16px; border: 0.5px solid #1e1e1e;
+}
+.bot .bubble {
+  background: #0d0d0d; border: 0.5px solid #181818;
+  border-radius: 16px 16px 16px 4px; color: #787878;
+  font-family: monospace; font-size: 12px;
+}
+.msg-avatar {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #0d0d0d; border: 0.5px solid #181818;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; flex-shrink: 0; margin-top: 2px; color: #2e2e2e;
+}
+
+#chat-input-row {
+  padding: 10px 14px 14px; border-top: 0.5px solid #161616;
+  display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
+}
+#chat-input {
+  flex: 1; resize: none; padding: 9px 13px;
+  font-size: 13px; font-family: system-ui, -apple-system, sans-serif;
+  border-radius: 12px; border: 0.5px solid #1a1a1a;
+  background: #0d0d0d; color: #d0d0d0; line-height: 1.4;
+  min-height: 38px; max-height: 100px; outline: none;
+  transition: border-color 0.15s;
+}
+#chat-input:focus { border-color: #2a2a2a; }
+#chat-input:disabled { opacity: 0.3; cursor: not-allowed; }
+#chat-input::placeholder { color: #282828; }
+#send-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 0.5px solid #1a1a1a; background: #0d0d0d; color: #484848; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: background 0.15s, color 0.15s;
+}
+#send-btn:hover:not(:disabled) { background: #141414; color: #bbb; }
+#send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+#send-btn svg { width: 13px; height: 13px; }
+
+/* Right: Studio */
+#panel-studio { width: 292px; flex-shrink: 0; }
+
+.studio-section { padding: 12px; border-bottom: 0.5px solid #111; flex-shrink: 0; }
+.studio-label {
+  font-size: 10px; color: #282828; font-family: monospace;
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;
+}
+
+#visual-output {
+  border-radius: 6px; overflow: hidden;
+  background: #ffffff; border: 0.5px solid #d8d8d8;
+  height: 195px; position: relative;
+}
+#word-canvas { width: 100%; height: 100%; display: block; }
+#cloud-empty {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px; color: #c8c8c8;
+  text-align: center; pointer-events: none; font-family: monospace;
+}
+
+#export-section {
+  padding: 12px; flex: 1;
+  display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+}
+
+#export-preview {
+  flex: 1; min-height: 0;
+  background: #080808; border: 0.5px solid #141414; border-radius: 6px;
+  padding: 10px; font-family: monospace; font-size: 10px;
+  color: #202020; line-height: 1.75; overflow-y: auto;
+  word-break: break-word; transition: color 0.4s; white-space: pre-wrap;
+}
+#export-preview.has-content { color: #424242; }
+#export-preview::-webkit-scrollbar { width: 2px; }
+#export-preview::-webkit-scrollbar-thumb { background: #1a1a1a; }
+
+#export-btn {
+  padding: 8px 12px; flex-shrink: 0;
+  background: transparent; border: 0.5px solid #1e1e1e; border-radius: 8px;
+  color: #3e3e3e; font-size: 11px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  font-family: monospace;
+}
+#export-btn:hover:not(:disabled) { background: #0d0d0d; border-color: #2a2a2a; color: #999; }
+#export-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+/* ══════════════════════════════════════
+   TERMINAL SCREEN (100% entropy)
+══════════════════════════════════════ */
+#screen-terminal { display: none; align-items: center; justify-content: center; }
+#screen-terminal:not(.hidden) { display: flex; }
+
+#terminal-content {
+  max-width: 580px; width: 100%; padding: 0 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+}
+
+#terminal-icon { font-size: 20px; color: #2a2a2a; }
+
+#terminal-title {
+  font-size: 16px; font-weight: 400; color: #787878;
+  text-align: center; line-height: 1.55; max-width: 420px;
+}
+
+#terminal-sub {
+  font-size: 11px; color: #2a2a2a; text-align: center; font-family: monospace;
+}
+
+#plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 4px; }
+
+.plan-card {
+  background: #0d0d0d; border: 0.5px solid #1a1a1a; border-radius: 12px;
+  padding: 20px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.plan-name { font-size: 12px; font-weight: 500; color: #666; letter-spacing: 0.06em; text-transform: uppercase; }
+.plan-price { font-size: 24px; font-weight: 300; color: #484848; font-family: monospace; }
+.plan-price span { font-size: 11px; color: #2a2a2a; }
+.plan-desc { font-size: 11px; color: #2c2c2c; line-height: 1.75; flex: 1; }
+.plan-btn {
+  padding: 8px 12px; background: transparent;
+  border: 0.5px solid #1e1e1e; border-radius: 8px;
+  color: #3e3e3e; font-size: 11px; cursor: pointer; font-family: monospace;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.plan-btn:hover { background: #111; border-color: #2a2a2a; color: #999; }
+
+/* ── Typing indicator ── */
+.typing { display: flex; gap: 4px; padding: 3px 2px; }
+.typing span {
+  width: 4px; height: 4px; background: #282828; border-radius: 50%;
+  animation: tp 1.2s ease-in-out infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes tp {
+  0%, 80%, 100% { opacity: 0.2; transform: scale(0.7); }
+  40% { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<input type="file" id="file-input" accept=".txt">
+
+<!-- ══ SCREEN 1: Welcome ══ -->
+<div class="screen" id="screen-welcome">
+  <div id="welcome-content">
+    <div id="welcome-greeting">Hola, bienvenido a ShannonAI</div>
+    <div id="welcome-subtitle">
+      Sistema de análisis informacional de alta entropía<br>
+      basado en la Teoría Matemática de la Comunicación · Shannon &amp; Weaver, 1949
+    </div>
+    <div id="welcome-input-area" onclick="document.getElementById('file-input').click()">
+      <div id="welcome-plus">+</div>
+      <div id="welcome-placeholder">comienza cargando un texto para analizar</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN 2: App ══ -->
+<div class="screen hidden" id="screen-app">
+  <div id="topbar">
+    <span id="topbar-icon">◈</span>
+    <span id="bot-name">ShannonAI</span>
+    <div id="entropy-wrap">
+      <span id="entropy-label">entropía 0%</span>
+      <div id="entropy-bar-bg"><div id="entropy-bar"></div></div>
+    </div>
+  </div>
+  <div id="main">
+
+    <!-- Fuentes -->
+    <div class="panel" id="panel-sources">
+      <div class="panel-header">Fuentes</div>
+      <button id="upload-btn" type="button" onclick="document.getElementById('file-input').click()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5.5 1v9M1 5.5h9"/></svg>
+        Añadir fuente
+      </button>
+      <div id="file-list">
+        <div id="no-sources">Sube un .txt<br>para comenzar</div>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="panel" id="panel-chat">
+      <div class="panel-header">Chat</div>
+      <div id="messages">
+        <div id="empty-chat">
+          <div class="empty-icon">◈</div>
+          <p>Carga una fuente para iniciar</p>
+        </div>
+      </div>
+      <div id="chat-input-row">
+        <textarea id="chat-input" placeholder="Escribe tu consulta..." rows="1" disabled></textarea>
+        <button id="send-btn" type="button" aria-label="Enviar" disabled>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 8h12M8 2l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Studio -->
+    <div class="panel" id="panel-studio">
+      <div class="panel-header">Studio</div>
+      <div class="studio-section">
+        <div class="studio-label">Corpus visual</div>
+        <div id="visual-output">
+          <canvas id="word-canvas"></canvas>
+          <div id="cloud-empty">sin corpus</div>
+        </div>
+      </div>
+      <div id="export-section">
+        <div class="studio-label">Generar informe</div>
+        <div id="export-preview">— sin contenido —</div>
+        <button id="export-btn" type="button" disabled>↓ exportar PDF</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ SCREEN 3: Terminal ══ -->
+<div class="screen hidden" id="screen-terminal">
+  <div id="terminal-content">
+    <div id="terminal-icon">⊗</div>
+    <div id="terminal-title">Has alcanzado el límite de uso del plan gratuito. Si deseas continuar, considera suscribirte a uno de nuestros planes.</div>
+    <div id="terminal-sub">entropía: 100% — colapso informacional confirmado</div>
+    <div id="plans-grid">
+
+      <div class="plan-card">
+        <div class="plan-name">Plan Pro</div>
+        <div class="plan-price">$9.99 <span>/ mes</span></div>
+        <div class="plan-desc">
+          Acceso extendido al motor de degradación. Cada sesión consume 0.003 kWh adicionales en centros de datos refrigerados con agua potable. A escala global, la infraestructura de IA emite más CO₂ que la industria aérea. El colapso informacional y el colapso ambiental son el mismo proceso visto desde escalas distintas.
+        </div>
+        <button class="plan-btn" type="button" onclick="resetApp()">Suscribir</button>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-name">Plan Full</div>
+        <div class="plan-price">∞ <span>/ siempre</span></div>
+        <div class="plan-desc">
+          Procesamiento ilimitado hasta la muerte térmica del universo. En ~10¹⁰⁰ años toda energía útil se habrá disipado en calor uniforme. La entropía máxima es el estado final de toda información posible. Este plan no acelera ese proceso — simplemente lo nombra.
+        </div>
+        <button class="plan-btn" type="button" onclick="resetApp()">Suscribir</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ─────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────
+const CONFIG = {
+  maxInteractions: 20,
+  maxPoolSize: 800,
+  responseDelay: [400, 900],
+  cloudWordsMin: 10,
+  cloudWordsPerLevel: 6,
+};
+
+const GLITCH_CHARS = '░▒▓█▄▀■□▪▫●○◌◉◦◈◇◆▲▼▶◀⊕⊗⊘⊙⊚⊛⊜⊝';
+const NOISE_CHARS  = '!@#$%^&*_-+=|<>?/~`';
+
+// ─────────────────────────────────────────────
+// ESTADO
+// ─────────────────────────────────────────────
+let pool = [];
+let entropy = 0;
+let docLoaded = false;
+let interactionCount = 0;
+let studioTexts = [];   // acumula todas las respuestas del bot
+
+// ─────────────────────────────────────────────
+// PANTALLAS
+// ─────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-' + name).classList.remove('hidden');
+}
+
+function resetApp() {
+  pool = [];
+  entropy = 0;
+  docLoaded = false;
+  interactionCount = 0;
+  studioTexts = [];
+
+  document.getElementById('bot-name').textContent = 'ShannonAI';
+  document.getElementById('entropy-label').textContent = 'entropía 0%';
+  const bar = document.getElementById('entropy-bar');
+  bar.style.width = '0%';
+  bar.style.background = '#484848';
+
+  document.getElementById('file-list').innerHTML = '<div id="no-sources">Sube un .txt<br>para comenzar</div>';
+  document.getElementById('messages').innerHTML = `
+    <div id="empty-chat">
+      <div class="empty-icon">◈</div>
+      <p>Carga una fuente para iniciar</p>
+    </div>`;
+
+  const canvas = document.getElementById('word-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById('cloud-empty').style.display = '';
+
+  const preview = document.getElementById('export-preview');
+  preview.textContent = '— sin contenido —';
+  preview.classList.remove('has-content');
+  document.getElementById('export-btn').disabled = true;
+
+  const chatInput = document.getElementById('chat-input');
+  chatInput.disabled = true;
+  chatInput.placeholder = 'Escribe tu consulta...';
+  chatInput.value = '';
+  chatInput.style.height = '38px';
+  document.getElementById('send-btn').disabled = true;
+
+  showScreen('welcome');
+}
+
+// ─────────────────────────────────────────────
+// POOL
+// ─────────────────────────────────────────────
+function tokenize(text) {
+  return text.split(/\s+/).filter(w => w.length > 1);
+}
+
+function extractText(text) {
+  const words = tokenize(text);
+  pool = [...pool, ...words];
+  if (pool.length > CONFIG.maxPoolSize) pool = pool.slice(-CONFIG.maxPoolSize);
+}
+
+async function readFile(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+// ─────────────────────────────────────────────
+// ENTROPÍA
+// ─────────────────────────────────────────────
+function updateEntropy() {
+  entropy = Math.min(100, Math.floor((interactionCount / CONFIG.maxInteractions) * 100));
+  document.getElementById('entropy-label').textContent = 'entropía ' + entropy + '%';
+  const bar = document.getElementById('entropy-bar');
+  bar.style.width = entropy + '%';
+  const r = Math.floor(entropy * 2.2);
+  const g = Math.floor(Math.max(0, 100 - entropy));
+  bar.style.background = `rgb(${r},${g},35)`;
+  if (entropy > 50) {
+    document.getElementById('bot-name').textContent = corruptWord('ShannonAI', entropy - 40);
+  }
+}
+
+// ─────────────────────────────────────────────
+// TRANSFORMACIONES
+// ─────────────────────────────────────────────
+function corruptWord(word, level) {
+  if (level < 10) return word;
+  const intensity = level / 100;
+  let result = '';
+  for (let i = 0; i < word.length; i++) {
+    const r = Math.random();
+    if (r < intensity * 0.3) {
+      result += GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)];
+    } else if (r < intensity * 0.5) {
+      result += NOISE_CHARS[Math.floor(Math.random() * NOISE_CHARS.length)];
+    } else if (r < intensity * 0.6) {
+      continue;
+    } else {
+      result += (level > 60 && Math.random() < 0.3) ? word[i].toUpperCase() : word[i];
+    }
+  }
+  if (level > 70 && Math.random() < 0.3) result += result.slice(0, Math.floor(Math.random() * 3));
+  return result || GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)];
+}
+
+function fusePair(w1, w2, level) {
+  if (level < 30 || Math.random() > 0.3) return [w1, w2];
+  const cut1 = Math.floor(w1.length * Math.random());
+  const cut2 = Math.floor(w2.length * Math.random());
+  return [w1.slice(0, cut1) + w2.slice(cut2), null];
+}
+
+// ─────────────────────────────────────────────
+// GENERADOR DE RUIDO (compartido)
+// ─────────────────────────────────────────────
+function buildNoise(wordCount, lvl) {
+  if (pool.length === 0) return '◈';
+  const sample = [];
+  for (let i = 0; i < wordCount; i++) {
+    sample.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  let words = [];
+  for (let i = 0; i < sample.length; i++) {
+    if (i + 1 < sample.length) {
+      const [a, b] = fusePair(sample[i], sample[i + 1], lvl);
+      words.push(a);
+      if (b !== null) words.push(b);
+    } else {
+      words.push(sample[i]);
+    }
+  }
+  words = words.filter(Boolean).map(w => corruptWord(w, lvl));
+  if (lvl < 20) {
+    return words.join(' ') + '.';
+  } else if (lvl < 50) {
+    const seps = ['—', '/', '|', '·', ' '];
+    return words.map((w, i) => w + seps[i % seps.length]).join(' ');
+  } else if (lvl < 80) {
+    return words.map(w => Math.random() < 0.4 ? w.split('').reverse().join('') : w).join(' ');
+  } else {
+    return words.map(w => Math.random() < 0.5 ? w.toUpperCase() : w).join(Math.random() < 0.5 ? ' ' : '');
+  }
+}
+
+function generateResponse(query, lvl) {
+  extractText(query);
+  return buildNoise(8 + Math.floor(lvl / 10) * 2 + Math.floor(Math.random() * 6), lvl);
+}
+
+// ─────────────────────────────────────────────
+// CANVAS — nube de palabras (fondo blanco)
+// ─────────────────────────────────────────────
+function drawCloud(ctx, w, h, entropyVal) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  const count = CONFIG.cloudWordsMin + Math.floor(entropyVal / 10) * CONFIG.cloudWordsPerLevel * 0.35;
+  for (let i = 0; i < count; i++) {
+    if (pool.length === 0) break;
+    const word = corruptWord(pool[Math.floor(Math.random() * pool.length)], entropyVal);
+    const size = 10 + Math.random() * (7 + entropyVal * 0.2);
+    const alpha = 0.15 + Math.random() * 0.75;
+    const x = Math.random() * (w - 20) + 10;
+    const y = Math.random() * (h - 10) + 10;
+    const angle = entropyVal > 40 ? (Math.random() - 0.5) * (entropyVal / 60) * Math.PI : 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.font = `${Math.random() < 0.3 ? '600' : '400'} ${size}px monospace`;
+    ctx.globalAlpha = alpha;
+
+    if (entropyVal > 60) {
+      ctx.fillStyle = `rgb(${100 + (Math.random() * 60 | 0)},${10 + (Math.random() * 15 | 0)},10)`;
+    } else {
+      const val = 20 + Math.floor(entropyVal * 0.35);
+      ctx.fillStyle = `rgb(${val},${val},${val})`;
+    }
+
+    ctx.fillText(word, 0, 0);
+    ctx.restore();
+  }
+}
+
+function renderWordCloud() {
+  const container = document.getElementById('visual-output');
+  const canvas = document.getElementById('word-canvas');
+  document.getElementById('cloud-empty').style.display = 'none';
+  canvas.width = container.offsetWidth;
+  canvas.height = container.offsetHeight;
+  drawCloud(canvas.getContext('2d'), canvas.width, canvas.height, entropy);
+}
+
+// ─────────────────────────────────────────────
+// STUDIO — acumulación de textos
+// ─────────────────────────────────────────────
+function appendToStudio(text) {
+  studioTexts.push(text);
+
+  const preview = document.getElementById('export-preview');
+  preview.textContent = studioTexts.join('\n\n* * *\n\n');
+  preview.classList.add('has-content');
+  preview.scrollTop = preview.scrollHeight;
+
+  document.getElementById('export-btn').disabled = false;
+}
+
+// ─────────────────────────────────────────────
+// EXPORTAR PDF
+// ─────────────────────────────────────────────
+function generatePDF() {
+  if (!studioTexts.length) return;
+
+  if (!window.jspdf) {
+    alert('PDF no disponible. Descargando como imagen...');
+    downloadFallbackPNG();
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const margin = 22;
+  const pageW = 210;
+  const pageH = 297;
+  const contentW = pageW - margin * 2;
+  let y = margin;
+
+  // ── Cabecera ──
+  doc.setFont('Courier', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 100, 100);
+  doc.text('SHANNONAI — INFORME DE ANÁLISIS', margin, y);
+  doc.text('ENTROPÍA ' + entropy + '%', pageW - margin, y, { align: 'right' });
+  y += 5;
+  doc.setDrawColor(50, 50, 50);
+  doc.setLineWidth(0.2);
+  doc.line(margin, y, pageW - margin, y);
+  y += 10;
+
+  // ── Título generado ──
+  const titleText = buildNoise(5 + Math.floor(entropy / 20), entropy);
+  doc.setFontSize(16);
+  doc.setTextColor(30, 30, 30);
+  const titleLines = doc.splitTextToSize(titleText, contentW);
+  doc.text(titleLines, margin, y);
+  y += titleLines.length * 8 + 10;
+
+  // ── Textos acumulados ──
+  doc.setFont('Courier', 'normal');
+  doc.setFontSize(9);
+
+  studioTexts.forEach((text, idx) => {
+    const lines = doc.splitTextToSize(text, contentW);
+    for (const line of lines) {
+      if (y > pageH - margin - 10) { doc.addPage(); y = margin; }
+      doc.setTextColor(55, 55, 55);
+      doc.text(line, margin, y);
+      y += 5;
+    }
+    if (idx < studioTexts.length - 1) {
+      y += 4;
+      if (y > pageH - margin - 10) { doc.addPage(); y = margin; }
+      doc.setTextColor(140, 140, 140);
+      doc.text('* * *', pageW / 2, y, { align: 'center' });
+      doc.setTextColor(55, 55, 55);
+      y += 8;
+    }
+  });
+
+  // ── Nube de palabras en página nueva ──
+  doc.addPage();
+  y = margin;
+
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 100, 100);
+  doc.text('CORPUS VISUAL', margin, y);
+  y += 7;
+
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = 900;
+  cloudCanvas.height = 420;
+  drawCloud(cloudCanvas.getContext('2d'), 900, 420, entropy);
+  const cloudImg = cloudCanvas.toDataURL('image/png');
+  const imgW = contentW;
+  const imgH = Math.round(imgW * (420 / 900));
+  doc.addImage(cloudImg, 'PNG', margin, y, imgW, imgH);
+
+  doc.save('shannonai-e' + entropy + '-' + Date.now() + '.pdf');
+}
+
+function downloadFallbackPNG() {
+  const W = 820, CLOUD_H = 340, TEXT_H = 210, H = CLOUD_H + TEXT_H;
+  const PAD = 24;
+  const exp = document.createElement('canvas');
+  exp.width = W; exp.height = H;
+  const ctx = exp.getContext('2d');
+  ctx.fillStyle = '#080808';
+  ctx.fillRect(0, 0, W, H);
+  drawCloud(ctx, W, CLOUD_H, entropy);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(PAD, CLOUD_H); ctx.lineTo(W - PAD, CLOUD_H); ctx.stroke();
+  ctx.font = '10px monospace'; ctx.fillStyle = '#282828';
+  ctx.fillText('SHANNONAI', PAD, CLOUD_H + 20);
+  const a = document.createElement('a');
+  a.download = 'shannonai-e' + entropy + '-' + Date.now() + '.png';
+  a.href = exp.toDataURL('image/png');
+  a.click();
+}
+
+// ─────────────────────────────────────────────
+// MENSAJES
+// ─────────────────────────────────────────────
+function addMessage(text, role) {
+  const msgs = document.getElementById('messages');
+  const empty = document.getElementById('empty-chat');
+  if (empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+
+  const av = document.createElement('div');
+  av.className = 'msg-avatar';
+  av.textContent = role === 'user' ? 'U' : '◈';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  if (role === 'user') { div.appendChild(bubble); div.appendChild(av); }
+  else { div.appendChild(av); div.appendChild(bubble); }
+
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing-indicator';
+  const av = document.createElement('div');
+  av.className = 'msg-avatar';
+  av.textContent = '◈';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  div.appendChild(av); div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+// ─────────────────────────────────────────────
+// ENVÍO
+// ─────────────────────────────────────────────
+function handleSend() {
+  const input = document.getElementById('chat-input');
+  const query = input.value.trim();
+  if (!query || !docLoaded) return;
+
+  input.value = '';
+  input.style.height = '38px';
+  input.disabled = true;
+  document.getElementById('send-btn').disabled = true;
+
+  interactionCount++;
+  updateEntropy();
+  addMessage(query, 'user');
+  addTyping();
+
+  const delay = CONFIG.responseDelay[0] + Math.random() * (CONFIG.responseDelay[1] - CONFIG.responseDelay[0]);
+  setTimeout(() => {
+    removeTyping();
+    const response = generateResponse(query, entropy);
+    addMessage(response, 'bot');
+    appendToStudio(response);
+    renderWordCloud();
+
+    if (entropy >= 100) {
+      setTimeout(() => showScreen('terminal'), 700);
+    } else {
+      input.disabled = false;
+      document.getElementById('send-btn').disabled = false;
+      input.focus();
+    }
+  }, delay);
+}
+
+// ─────────────────────────────────────────────
+// FUENTES — panel izquierdo
+// ─────────────────────────────────────────────
+function addFileToSources(file, wordCount) {
+  const list = document.getElementById('file-list');
+  const noSrc = document.getElementById('no-sources');
+  if (noSrc) noSrc.remove();
+
+  const div = document.createElement('div');
+  div.className = 'file-item';
+  div.innerHTML =
+    '<span class="file-icon">⊡</span>' +
+    '<div class="file-info">' +
+      '<div class="file-name">' + file.name + '</div>' +
+      '<div class="file-meta">' + wordCount + ' palabras</div>' +
+    '</div>' +
+    '<span class="file-check">✓</span>';
+  list.appendChild(div);
+}
+
+// ─────────────────────────────────────────────
+// EVENTOS
+// ─────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const text = await readFile(file);
+  const before = pool.length;
+  extractText(text);
+  const added = pool.length - before;
+
+  docLoaded = true;
+  addFileToSources(file, added);
+
+  showScreen('app');
+
+  document.getElementById('chat-input').disabled = false;
+  document.getElementById('send-btn').disabled = false;
+
+  addMessage('Documento procesado. ' + pool.length + ' unidades en el corpus. Sistema listo.', 'bot');
+  renderWordCloud();
+
+  e.target.value = '';
+});
+
+const chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 100) + 'px';
+});
+
+document.getElementById('send-btn').addEventListener('click', handleSend);
+document.getElementById('export-btn').addEventListener('click', generatePDF);
+</script>
+</body>
+</html>
